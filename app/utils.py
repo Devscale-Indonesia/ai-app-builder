@@ -12,7 +12,7 @@ oc = AsyncOpenAI(
 )
 
 model = OpenAIChatCompletionsModel(
-    openai_client=oc, model="openrouter/qwen/qwen3-coder"
+    openai_client=oc, model="openrouter/google/gemini-2.5-pro"
 )
 
 runner_config = RunConfig(model=model, tracing_disabled=True, model_provider=oc)

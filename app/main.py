@@ -1,6 +1,10 @@
+
+import os
+
 from agents import Agent, Runner
 from agents.items import ItemHelpers
 from agents.mcp import MCPServerStdio
+from context import ProjectInfo
 from prompts import AGENT_PROMPT
 from tools.check_server import check_server
 from tools.init_sandbox import setup_sandbox
@@ -9,6 +13,8 @@ from utils import runner_config
 
 async def main():
     messages = []
+    project = ProjectInfo(id="project_3", name="Expense Tracker", port=3002)
+    os.makedirs(f"sandbox/{project.id}", exist_ok=True)
 
     async with MCPServerStdio(
         params={
@@ -16,7 +22,7 @@ async def main():
             "args": [
                 "-y",
                 "@modelcontextprotocol/server-filesystem",
-                "/Volumes/indrazm/devscale/bootcamp/batch2ai/ai-app-builder/sandbox",
+                f"/Volumes/indrazm/devscale/bootcamp/batch2ai/ai-app-builder/sandbox/{project.id}",
             ],
         }
     ) as server:
@@ -24,7 +30,7 @@ async def main():
             user_input = input("User: ")
             messages.append({"role": "user", "content": user_input})
 
-            agent = Agent(
+            agent = Agent[ProjectInfo](
                 name="Code Agent",
                 instructions=AGENT_PROMPT,
                 tools=[check_server, setup_sandbox],
@@ -32,7 +38,7 @@ async def main():
             )
 
             runner = Runner.run_streamed(
-                agent, input=user_input, run_config=runner_config
+                agent, input=user_input, run_config=runner_config, context=project
             )  # noqa
             async for event in runner.stream_events():
                 # We'll ignore the raw responses event deltas

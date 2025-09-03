@@ -3,13 +3,14 @@ import socket
 
 import psutil
 import requests
-from agents import function_tool
+from agents import RunContextWrapper, function_tool
+from context import ProjectInfo
 
 log = logging.getLogger(__name__)
 
 
 @function_tool
-def check_server(port: int = 3000):
+def check_server(wrapper: RunContextWrapper[ProjectInfo]):
     """
     Check if a server is running on the specified port.
 
@@ -19,6 +20,9 @@ def check_server(port: int = 3000):
     Returns:
         Status information about the server on the specified port
     """
+
+    port = wrapper.context.port
+
     try:
         log.info(f"Checking server on port {port}")
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)

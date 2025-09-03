@@ -2,13 +2,14 @@ import logging
 import os
 import subprocess
 
-from agents import function_tool
+from agents import RunContextWrapper, function_tool
+from context import ProjectInfo
 
 log = logging.getLogger(__name__)
 
 
 @function_tool
-def setup_sandbox():
+def setup_sandbox(wrapper: RunContextWrapper[ProjectInfo]):
     """
     Setup package.json and bun.js server to serve HTML files in the sandbox.
 
@@ -21,7 +22,7 @@ def setup_sandbox():
         str: A message indicating the success of the operation.
     """
     os.makedirs("sandbox/", exist_ok=True)
-    port = 3000
+    port = wrapper.context.port
 
     try:
         log.info("Setting up sandbox with package.json and Bun server")
@@ -39,7 +40,7 @@ def setup_sandbox():
   }
 }"""
 
-        with open("sandbox/package.json", "w+") as f:
+        with open(f"sandbox/{wrapper.context.id}/package.json", "w+") as f:
             f.write(package_json)
         log.info("Created package.json")
 
@@ -103,14 +104,14 @@ function getContentType(filePath) {{
 console.log(`Server running at http://localhost:${{server.port}}`);
 """
 
-        with open("sandbox/server.js", "w+") as f:
+        with open(f"sandbox/{wrapper.context.id}/server.js", "w+") as f:
             f.write(server_js)
         log.info("Created server.js")
 
         log.info("Starting Bun server in background")
         process = subprocess.Popen(
             ["bun", "run", "server.js"],
-            cwd="sandbox",
+            cwd=f"sandbox/{wrapper.context.id}",
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             start_new_session=True,
